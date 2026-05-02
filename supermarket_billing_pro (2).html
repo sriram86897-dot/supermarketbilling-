@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreshMart — Billing System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --teal:    #00c9a7;
+  --teal2:   #00e5c0;
+  --coral:   #ff6b6b;
+  --gold:    #ffd166;
+  --indigo:  #4361ee;
+  --violet:  #7b2d8b;
+  --bg:      #0b0f1a;
+  --bg2:     #111827;
+  --bg3:     #1a2236;
+  --card:    #1e2a40;
+  --card2:   #243048;
+  --border:  #2a3a55;
+  --text:    #e8edf5;
+  --muted:   #7a8aaa;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Plus Jakarta Sans', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+/* ── PAGE SYSTEM ── */
+.page{display:none;min-height:100vh;animation:fadeUp .35s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:100;background:rgba(11,15,26,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;}
+.nav-logo{font-weight:800;font-size:1.15rem;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;}
+.nav-logo span{background:linear-gradient(135deg,var(--teal),var(--indigo));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-logo .dot{width:8px;height:8px;background:var(--teal);border-radius:50%;display:inline-block;}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{padding:7px 16px;border-radius:8px;border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.02em;}
+.nav-tab:hover{color:var(--text);background:var(--card);}
+.nav-tab.active{color:var(--teal);background:rgba(0,201,167,.1);}
+
+/* ── HOME PAGE ── */
+.home-hero{padding:60px 24px 40px;text-align:center;position:relative;overflow:hidden;}
+.home-hero::before{content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:600px;height:300px;background:radial-gradient(ellipse,rgba(0,201,167,.15) 0%,transparent 70%);pointer-events:none;}
+.home-hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;letter-spacing:-1.5px;line-height:1.15;margin-bottom:14px;}
+.home-hero h1 .g{background:linear-gradient(135deg,var(--teal),var(--indigo) 60%,var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.home-hero p{color:var(--muted);font-size:.95rem;max-width:480px;margin:0 auto 36px;line-height:1.7;}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;padding:14px 30px;background:linear-gradient(135deg,var(--teal),var(--indigo));border:none;border-radius:12px;color:#fff;font-family:var(--sans);font-weight:700;font-size:.95rem;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 8px 32px rgba(0,201,167,.25);}
+.hero-cta:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,201,167,.35);}
+
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;max-width:900px;margin:0 auto 50px;padding:0 24px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:-20px;right:-20px;width:60px;height:60px;border-radius:50%;opacity:.12;}
+.stat-card.t::after{background:var(--teal);}
+.stat-card.c::after{background:var(--coral);}
+.stat-card.g::after{background:var(--gold);}
+.stat-card.i::after{background:var(--indigo);}
+.stat-val{font-family:var(--mono);font-size:1.6rem;font-weight:500;margin-bottom:4px;}
+.stat-val.teal{color:var(--teal);}
+.stat-val.coral{color:var(--coral);}
+.stat-val.gold{color:var(--gold);}
+.stat-val.indigo{color:var(--indigo);}
+.stat-lbl{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:900px;margin:0 auto;padding:0 24px 60px;}
+.feat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;transition:border-color .2s,transform .2s;}
+.feat:hover{border-color:var(--teal);transform:translateY(-3px);}
+.feat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:12px;}
+.feat h3{font-size:.9rem;font-weight:700;margin-bottom:6px;}
+.feat p{font-size:.78rem;color:var(--muted);line-height:1.6;}
+
+/* ── BILLING PAGE ── */
+.billing-wrap{max-width:960px;margin:0 auto;padding:28px 20px;}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.section-title .badge{font-size:.65rem;background:rgba(0,201,167,.15);color:var(--teal);padding:3px 9px;border-radius:20px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;}
+
+/* Customer Card */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:20px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.field input,.field select{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:.83rem;outline:none;transition:border-color .2s,box-shadow .2s;}
+.field input:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,201,167,.1);}
+.field input::placeholder{color:#3d4f6e;}
+.field select option{background:var(--bg2);}
+
+/* Item Entry */
+.item-row{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px;}
+.add-item-btn{padding:10px 16px;background:var(--teal);border:none;border-radius:9px;color:#0b0f1a;font-family:var(--sans);font-weight:700;font-size:.82rem;cursor:pointer;transition:opacity .2s,transform .2s;white-space:nowrap;}
+.add-item-btn:hover{opacity:.85;transform:translateY(-1px);}
+
+/* Bill Table */
+.bill-tbl{width:100%;border-collapse:collapse;margin-top:4px;}
+.bill-tbl th{background:var(--bg3);font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.bill-tbl td{padding:11px 12px;border-bottom:1px solid rgba(42,58,85,.5);font-size:.85rem;transition:background .15s;}
+.bill-tbl tr:hover td{background:rgba(255,255,255,.02);}
+.bill-tbl .mono{font-family:var(--mono);}
+.del-row{background:none;border:1px solid #2a3a55;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:.7rem;transition:all .15s;display:flex;align-items:center;justify-content:center;}
+.del-row:hover{border-color:var(--coral);color:var(--coral);background:rgba(255,107,107,.08);}
+.empty-tbl{padding:36px;text-align:center;color:var(--muted);font-size:.83rem;font-family:var(--mono);}
+
+/* Payment + Discount row */
+.pay-disc-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+.pay-methods{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.pay-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);font-family:var(--sans);font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;}
+.pay-btn.active{border-color:var(--teal);color:var(--teal);background:rgba(0,201,167,.1);}
+.pay-btn:hover:not(.active){border-color:var(--indigo);color:var(--indigo);}
+
+/* Totals */
+.totals-box{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px;}
+.total-line{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:.85rem;}
+.total-line.divider{border-top:1px solid var(--border);margin-top:8px;padding-top:12px;}
+.total-line .lbl{color:var(--muted);}
+.total-line .val{font-family:var(--mono);}
+.total-line.grand .lbl{font-size:1rem;font-weight:700;color:var(--text);}
+.total-line.grand .val{font-size:1.4rem;color:var(--teal);font-weight:500;}
+.discount-badge{background:rgba(255,209,102,.12);color:var(--gold);padding:2px 7px;border-radius:6px;font-size:.72rem;font-family:var(--mono);}
+
+/* Action buttons */
+.action-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+.btn{padding:11px 22px;border-radius:10px;border:none;font-family:var(--sans);font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:7px;}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--indigo));color:#fff;box-shadow:0 4px 18px rgba(0,201,167,.2);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,201,167,.3);}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--muted);}
+.btn-outline:hover{border-color:var(--coral);color:var(--coral);}
+.btn-gold{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.3);color:var(--gold);}
+.btn-gold:hover{background:rgba(255,209,102,.2);}
+
+/* ── HISTORY PAGE ── */
+.history-wrap{max-width:960px;margin:0 auto;padding:28px 20px;}
+.history-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.search-box{flex:1;min-width:200px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px;color:var(--text);font-family:var(--mono);font-size:.83rem;outline:none;}
+.search-box:focus{border-color:var(--teal);}
+.search-box::placeholder{color:var(--muted);}
+
+.bill-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:12px;transition:border-color .2s,transform .2s;cursor:pointer;}
+.bill-card:hover{border-color:var(--teal);transform:translateY(-1px);}
+.bill-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.bill-id{font-family:var(--mono);font-size:.72rem;color:var(--muted);}
+.bill-name{font-weight:700;font-size:.95rem;}
+.bill-phone{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin-top:2px;}
+.bill-amount{font-family:var(--mono);font-size:1.15rem;color:var(--teal);font-weight:500;}
+.bill-meta{display:flex;gap:10px;flex-wrap:wrap;}
+.meta-chip{display:flex;align-items:center;gap:4px;font-size:.72rem;color:var(--muted);background:var(--bg3);padding:3px 9px;border-radius:20px;}
+.pay-chip{font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:20px;}
+.pay-chip.cash{background:rgba(0,229,192,.1);color:var(--teal2);}
+.pay-chip.card{background:rgba(67,97,238,.15);color:#7b9fff;}
+.pay-chip.upi{background:rgba(255,107,107,.12);color:#ff9999;}
+.pay-chip.gpay{background:rgba(255,209,102,.12);color:var(--gold);}
+
+.no-history{text-align:center;padding:60px 20px;color:var(--muted);font-family:var(--mono);font-size:.85rem;}
+
+/* Bill detail modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:18px;width:100%;max-width:520px;max-height:85vh;overflow-y:auto;animation:fadeUp .25s ease;}
+.modal-head{padding:20px 22px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-head h3{font-size:1rem;font-weight:700;}
+.close-modal{background:none;border:1px solid var(--border);color:var(--muted);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;}
+.close-modal:hover{border-color:var(--coral);color:var(--coral);}
+.modal-body{padding:20px 22px;}
+.receipt-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dotted var(--border);font-size:.83rem;}
+.receipt-row:last-child{border-bottom:none;}
+.receipt-row .r-lbl{color:var(--muted);}
+.receipt-row .r-val{font-family:var(--mono);}
+.receipt-total{display:flex;justify-content:space-between;padding:12px 0 0;margin-top:6px;border-top:1px solid var(--border);}
+.receipt-total .r-lbl{font-weight:700;}
+.receipt-total .r-val{font-family:var(--mono);color:var(--teal);font-size:1.1rem;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--card2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:100px;font-size:.8rem;font-family:var(--mono);transition:transform .3s,opacity .3s;opacity:0;pointer-events:none;z-index:300;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* ── COLOR INDICATORS ── */
+.color-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span class="dot"></span><span>FreshMart</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goPage('home')">🏠 Home</button>
+    <button class="nav-tab" onclick="goPage('billing')">🧾 New Bill</button>
+    <button class="nav-tab" onclick="goPage('history')">📋 History</button>
+  </div>
+</nav>
+
+<!-- ════════════════ HOME PAGE ════════════════ -->
+<div class="page active" id="page-home">
+  <div class="home-hero">
+    <h1>Smart Billing for<br><span class="g">Modern Supermarkets</span></h1>
+    <p>Create bills, track customers, manage payments and export everything to Excel — all in one place.</p>
+    <button class="hero-cta" onclick="goPage('billing')">➕ &nbsp;Create New Bill</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card t">
+      <div class="stat-val teal" id="stat-bills">0</div>
+      <div class="stat-lbl">Total Bills</div>
+    </div>
+    <div class="stat-card c">
+      <div class="stat-val coral" id="stat-revenue">₹0</div>
+      <div class="stat-lbl">Total Revenue</div>
+    </div>
+    <div class="stat-card g">
+      <div class="stat-val gold" id="stat-discount">₹0</div>
+      <div class="stat-lbl">Total Discounts</div>
+    </div>
+    <div class="stat-card i">
+      <div class="stat-val indigo" id="stat-customers">0</div>
+      <div class="stat-lbl">Customers</div>
+    </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feat">
+      <div class="feat-icon" style="background:rgba(0,201,167,.12);">👤</div>
+      <h3>Customer Profiles</h3>
+      <p>Save name, phone, email & address with every transaction.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon" style="background:rgba(67,97,238,.12);">💳</div>
+      <h3>Multiple Payments</h3>
+      <p>Cash, Card, UPI, GPay, PhonePe — choose at checkout.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon" style="background:rgba(255,209,102,.12);">🏷️</div>
+      <h3>Discount Support</h3>
+      <p>Apply % or flat discounts per bill with instant calculation.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon" style="background:rgba(255,107,107,.12);">📊</div>
+      <h3>Excel Export</h3>
+      <p>Download all bills in a formatted Excel sheet instantly.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ BILLING PAGE ════════════════ -->
+<div class="page" id="page-billing">
+<div class="billing-wrap">
+
+  <!-- Customer Info -->
+  <div class="section-title">👤 Customer Details <span class="badge">Required</span></div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="field">
+        <label>Customer Name</label>
+        <input type="text" id="cust-name" placeholder="Full name">
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <input type="tel" id="cust-phone" placeholder="+91 XXXXX XXXXX">
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="cust-email" placeholder="email@example.com">
+      </div>
+      <div class="field">
+        <label>Address</label>
+        <input type="text" id="cust-address" placeholder="Street / Area">
+      </div>
+    </div>
+  </div>
+
+  <!-- Items -->
+  <div class="section-title">🛒 Add Items</div>
+  <div class="card">
+    <div class="item-row">
+      <div class="field">
+        <label>Item Name</label>
+        <input type="text" id="item-name" placeholder="e.g. Amul Butter">
+      </div>
+      <div class="field">
+        <label>Price (₹)</label>
+        <input type="number" id="item-price" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Quantity</label>
+        <input type="number" id="item-qty" placeholder="1" min="1">
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="item-cat">
+          <option>Grocery</option>
+          <option>Dairy</option>
+          <option>Beverages</option>
+          <option>Snacks</option>
+          <option>Personal Care</option>
+          <option>Vegetables</option>
+          <option>Fruits</option>
+          <option>Bakery</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field" style="justify-content:flex-end;">
+        <label>&nbsp;</label>
+        <button class="add-item-btn" onclick="addItem()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div style="overflow-x:auto;">
+      <table class="bill-tbl" id="billTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Item</th><th>Category</th>
+            <th>Price</th><th>Qty</th><th>Total</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="billBody">
+          <tr><td colspan="7" class="empty-tbl">🛒 No items yet — add your first item above</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Payment & Discount -->
+  <div class="pay-disc-row">
+    <div class="card" style="margin-bottom:0;">
+      <div class="section-title" style="margin-bottom:8px;">💳 Payment Method</div>
+      <div class="pay-methods">
+        <button class="pay-btn active" data-pay="Cash" onclick="selectPay(this)">💵 Cash</button>
+        <button class="pay-btn" data-pay="Card" onclick="selectPay(this)">💳 Card</button>
+        <button class="pay-btn" data-pay="UPI" onclick="selectPay(this)">📱 UPI</button>
+        <button class="pay-btn" data-pay="GPay" onclick="selectPay(this)">🔵 GPay</button>
+        <button class="pay-btn" data-pay="PhonePe" onclick="selectPay(this)">🟣 PhonePe</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div class="section-title" style="margin-bottom:8px;">🏷️ Discount</div>
+      <div style="display:flex;gap:10px;align-items:flex-end;">
+        <div class="field" style="flex:1;">
+          <label>Discount Value</label>
+          <input type="number" id="disc-val" placeholder="0" min="0" oninput="calcTotals()">
+        </div>
+        <div class="field" style="flex:1;">
+          <label>Type</label>
+          <select id="disc-type" onchange="calcTotals()">
+            <option value="flat">₹ Flat</option>
+            <option value="percent">% Percent</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Totals -->
+  <div class="totals-box">
+    <div class="total-line"><span class="lbl">Subtotal</span><span class="val mono" id="t-sub">₹0.00</span></div>
+    <div class="total-line"><span class="lbl">Discount <span class="discount-badge" id="disc-badge">–</span></span><span class="val mono" id="t-disc" style="color:var(--coral);">-₹0.00</span></div>
+    <div class="total-line divider grand"><span class="lbl">Grand Total</span><span class="val" id="t-grand">₹0.00</span></div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <button class="btn btn-primary" onclick="saveBill()">✅ &nbsp;Save Bill</button>
+    <button class="btn btn-gold" onclick="exportSingleBill()">📥 &nbsp;Download Bill (Excel)</button>
+    <button class="btn btn-outline" onclick="clearBill()">🗑 &nbsp;Clear</button>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════ HISTORY PAGE ════════════════ -->
+<div class="page" id="page-history">
+<div class="history-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div class="section-title" style="margin-bottom:0;">📋 Bill History</div>
+    <button class="btn btn-gold" onclick="exportAllBills()">📊 &nbsp;Export All to Excel</button>
+  </div>
+
+  <div class="history-filters">
+    <input class="search-box" id="search-box" placeholder="🔍  Search by name, phone or bill ID…" oninput="renderHistory()">
+    <select class="search-box" id="filter-pay" style="flex:0;width:140px;" onchange="renderHistory()">
+      <option value="">All Payments</option>
+      <option>Cash</option><option>Card</option>
+      <option>UPI</option><option>GPay</option><option>PhonePe</option>
+    </select>
+  </div>
+
+  <div id="history-list">
+    <div class="no-history">No bills saved yet.<br>Create a bill and it will appear here.</div>
+  </div>
+</div>
+</div>
+
+<!-- ════════ MODAL ════════ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">Bill Detail</h3>
+      <button class="close-modal" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────── STATE ───────────
+let bills = JSON.parse(localStorage.getItem('fm_bills') || '[]');
+let currentItems = [];
+let selectedPay = 'Cash';
+let billSeq = parseInt(localStorage.getItem('fm_seq') || '1000');
+
+// ─────────── NAV ───────────
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(id === 'home' ? 'home' : id === 'billing' ? 'bill' : 'hist'))
+      t.classList.add('active');
+  });
+  if (id === 'history') renderHistory();
+  if (id === 'home') updateStats();
+}
+
+// ─────────── PAYMENT ───────────
+function selectPay(btn) {
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedPay = btn.dataset.pay;
+}
+
+// ─────────── ITEMS ───────────
+function addItem() {
+  const name  = document.getElementById('item-name').value.trim();
+  const price = parseFloat(document.getElementById('item-price').value);
+  const qty   = parseInt(document.getElementById('item-qty').value);
+  const cat   = document.getElementById('item-cat').value;
+
+  if (!name || isNaN(price) || isNaN(qty) || price < 0 || qty < 1) {
+    toast('⚠ Enter valid item details'); return;
+  }
+  currentItems.push({ name, price, qty, cat, total: +(price * qty).toFixed(2) });
+  renderItems(); calcTotals();
+  document.getElementById('item-name').value = '';
+  document.getElementById('item-price').value = '';
+  document.getElementById('item-qty').value = '';
+  document.getElementById('item-name').focus();
+  toast('✓ ' + name + ' added');
+}
+
+function deleteItem(i) {
+  const nm = currentItems[i].name;
+  currentItems.splice(i, 1);
+  renderItems(); calcTotals();
+  toast('✓ ' + nm + ' removed');
+}
+
+const catColors = {
+  Grocery:'#00c9a7', Dairy:'#4361ee', Beverages:'#ff6b6b',
+  Snacks:'#ffd166', 'Personal Care':'#7b2d8b', Vegetables:'#06d6a0',
+  Fruits:'#ef476f', Bakery:'#ffc8a2', Other:'#7a8aaa'
+};
+
+function renderItems() {
+  const body = document.getElementById('billBody');
+  if (!currentItems.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty-tbl">🛒 No items yet — add your first item above</td></tr>';
+    return;
+  }
+  body.innerHTML = currentItems.map((it, i) => `
+    <tr>
+      <td class="mono" style="color:var(--muted)">${i+1}</td>
+      <td style="font-weight:600">${it.name}</td>
+      <td><span style="font-size:.7rem;padding:2px 8px;border-radius:20px;background:${catColors[it.cat]||'#888'}22;color:${catColors[it.cat]||'#888'};font-weight:600">${it.cat}</span></td>
+      <td class="mono">₹${it.price.toFixed(2)}</td>
+      <td class="mono">${it.qty}</td>
+      <td class="mono" style="color:var(--teal);font-weight:500">₹${it.total.toFixed(2)}</td>
+      <td><button class="del-row" onclick="deleteItem(${i})">✕</button></td>
+    </tr>`).join('');
+}
+
+function calcTotals() {
+  const sub    = currentItems.reduce((s, it) => s + it.total, 0);
+  const dv     = parseFloat(document.getElementById('disc-val').value) || 0;
+  const dtype  = document.getElementById('disc-type').value;
+  let disc = dtype === 'percent' ? +(sub * dv / 100).toFixed(2) : Math.min(dv, sub);
+  disc = +disc.toFixed(2);
+  const grand  = +(sub - disc).toFixed(2);
+
+  document.getElementById('t-sub').textContent   = '₹' + sub.toFixed(2);
+  document.getElementById('t-disc').textContent  = '-₹' + disc.toFixed(2);
+  document.getElementById('t-grand').textContent = '₹' + grand.toFixed(2);
+  document.getElementById('disc-badge').textContent = dtype === 'percent' ? dv + '%' : '₹' + dv;
+  return { sub, disc, grand };
+}
+
+// ─────────── SAVE BILL ───────────
+function saveBill() {
+  if (!currentItems.length) { toast('⚠ Add at least one item'); return; }
+  const name  = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
+  const phone = document.getElementById('cust-phone').value.trim();
+  const email = document.getElementById('cust-email').value.trim();
+  const addr  = document.getElementById('cust-address').value.trim();
+  const { sub, disc, grand } = calcTotals();
+
+  billSeq++;
+  const bill = {
+    id: 'FM' + billSeq,
+    date: new Date().toLocaleString('en-IN'),
+    customer: { name, phone, email, address: addr },
+    items: [...currentItems],
+    payment: selectedPay,
+    subtotal: sub, discount: disc, total: grand
+  };
+  bills.unshift(bill);
+  localStorage.setItem('fm_bills', JSON.stringify(bills));
+  localStorage.setItem('fm_seq', billSeq);
+  toast('✅ Bill ' + bill.id + ' saved!');
+  clearBill();
+  updateStats();
+}
+
+function clearBill() {
+  currentItems = [];
+  renderItems(); calcTotals();
+  ['cust-name','cust-phone','cust-email','cust-address','item-name','item-price','item-qty','disc-val'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('disc-type').value = 'flat';
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-pay="Cash"]').classList.add('active');
+  selectedPay = 'Cash';
+}
+
+// ─────────── STATS ───────────
+function updateStats() {
+  const totalRev   = bills.reduce((s, b) => s + b.total, 0);
+  const totalDisc  = bills.reduce((s, b) => s + b.discount, 0);
+  const customers  = new Set(bills.map(b => b.customer.phone || b.customer.name)).size;
+  document.getElementById('stat-bills').textContent     = bills.length;
+  document.getElementById('stat-revenue').textContent   = '₹' + totalRev.toLocaleString('en-IN');
+  document.getElementById('stat-discount').textContent  = '₹' + totalDisc.toLocaleString('en-IN');
+  document.getElementById('stat-customers').textContent = customers;
+}
+
+// ─────────── HISTORY ───────────
+function renderHistory() {
+  const q    = (document.getElementById('search-box').value || '').toLowerCase();
+  const payF = document.getElementById('filter-pay').value;
+  const list = document.getElementById('history-list');
+
+  let filtered = bills.filter(b => {
+    const match = !q ||
+      b.customer.name.toLowerCase().includes(q) ||
+      b.customer.phone.includes(q) ||
+      b.id.toLowerCase().includes(q);
+    const pMatch = !payF || b.payment === payF;
+    return match && pMatch;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="no-history">No bills found.</div>'; return;
+  }
+
+  list.innerHTML = filtered.map(b => `
+    <div class="bill-card" onclick="openModal('${b.id}')">
+      <div class="bill-card-header">
+        <div>
+          <div class="bill-id">${b.id} · ${b.date}</div>
+          <div class="bill-name">${b.customer.name}</div>
+          <div class="bill-phone">${b.customer.phone || b.customer.email || '–'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="bill-amount">₹${b.total.toFixed(2)}</div>
+          <div style="margin-top:4px;"><span class="pay-chip ${b.payment.toLowerCase()}">${b.payment}</span></div>
+        </div>
+      </div>
+      <div class="bill-meta">
+        <span class="meta-chip">🛒 ${b.items.length} item${b.items.length!==1?'s':''}</span>
+        ${b.discount>0?`<span class="meta-chip" style="color:var(--gold)">🏷️ -₹${b.discount.toFixed(2)}</span>`:''}
+        ${b.customer.address?`<span class="meta-chip">📍 ${b.customer.address}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+// ─────────── MODAL ───────────
+function openModal(id) {
+  const b = bills.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('modal-title').textContent = 'Bill ' + b.id;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:.7rem;color:var(--muted);font-family:var(--mono);margin-bottom:6px;">CUSTOMER</div>
+      <div style="font-weight:700;font-size:.95rem">${b.customer.name}</div>
+      ${b.customer.phone?`<div style="font-family:var(--mono);font-size:.78rem;color:var(--muted)">${b.customer.phone}</div>`:''}
+      ${b.customer.email?`<div style="font-family:var(--mono);font-size:.78rem;color:var(--muted)">${b.customer.email}</div>`:''}
+      ${b.customer.address?`<div style="font-size:.78rem;color:var(--muted)">${b.customer.address}</div>`:''}
+    </div>
+    <div style="font-size:.7rem;color:var(--muted);font-family:var(--mono);margin-bottom:8px;">ITEMS</div>
+    ${b.items.map(it=>`
+      <div class="receipt-row">
+        <span class="r-lbl">${it.name} <span style="opacity:.6">×${it.qty}</span></span>
+        <span class="r-val">₹${it.total.toFixed(2)}</span>
+      </div>`).join('')}
+    <div class="receipt-row" style="margin-top:6px;">
+      <span class="r-lbl">Subtotal</span><span class="r-val">₹${b.subtotal.toFixed(2)}</span>
+    </div>
+    ${b.discount>0?`<div class="receipt-row"><span class="r-lbl" style="color:var(--gold)">Discount</span><span class="r-val" style="color:var(--coral)">-₹${b.discount.toFixed(2)}</span></div>`:''}
+    <div class="receipt-total">
+      <span class="r-lbl">Grand Total</span><span class="r-val">₹${b.total.toFixed(2)}</span>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="meta-chip">💳 ${b.payment}</span>
+      <span class="meta-chip">📅 ${b.date}</span>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-gold" style="width:100%" onclick="exportSingleById('${b.id}')">📥 Download Excel</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ─────────── EXCEL EXPORT ───────────
+function buildWorkbook(billsArr) {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: All Bills Summary
+  const sumRows = [
+    ['FreshMart – Bill Summary'],
+    ['Generated:', new Date().toLocaleString('en-IN')],
+    [],
+    ['Bill ID','Date','Customer','Phone','Email','Address','Items','Subtotal','Discount','Total','Payment']
+  ];
+  billsArr.forEach(b => sumRows.push([
+    b.id, b.date, b.customer.name, b.customer.phone, b.customer.email,
+    b.customer.address, b.items.length, b.subtotal, b.discount, b.total, b.payment
+  ]));
+  const ws1 = XLSX.utils.aoa_to_sheet(sumRows);
+  ws1['!cols'] = [10,20,22,15,25,25,7,12,12,12,10].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Summary');
+
+  // Sheet 2: All Items Detail
+  const itemRows = [
+    ['FreshMart – Itemized Bill Details'],
+    [],
+    ['Bill ID','Date','Customer','Phone','Item','Category','Price','Qty','Item Total','Payment','Bill Total']
+  ];
+  billsArr.forEach(b => b.items.forEach(it => itemRows.push([
+    b.id, b.date, b.customer.name, b.customer.phone,
+    it.name, it.cat, it.price, it.qty, it.total, b.payment, b.total
+  ])));
+  const ws2 = XLSX.utils.aoa_to_sheet(itemRows);
+  ws2['!cols'] = [10,20,22,15,22,14,10,6,12,10,12].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Itemized');
+
+  return wb;
+}
+
+function exportAllBills() {
+  if (!bills.length) { toast('⚠ No bills to export'); return; }
+  const wb = buildWorkbook(bills);
+  XLSX.writeFile(wb, 'FreshMart_AllBills_' + Date.now() + '.xlsx');
+  toast('📊 All bills exported to Excel!');
+}
+
+function exportSingleBill() {
+  const name = document.getElementById('cust-name').value.trim() || 'Preview';
+  if (!currentItems.length) { toast('⚠ No items to export'); return; }
+  const { sub, disc, grand } = calcTotals();
+  const tmp = [{
+    id: 'PREVIEW', date: new Date().toLocaleString('en-IN'),
+    customer: {
+      name, phone: document.getElementById('cust-phone').value,
+      email: document.getElementById('cust-email').value,
+      address: document.getElementById('cust-address').value
+    },
+    items: currentItems, payment: selectedPay,
+    subtotal: sub, discount: disc, total: grand
+  }];
+  const wb = buildWorkbook(tmp);
+  XLSX.writeFile(wb, 'FreshMart_Bill_' + name.replace(/\s+/g,'_') + '.xlsx');
+  toast('📥 Bill downloaded!');
+}
+
+function exportSingleById(id) {
+  const b = bills.find(x => x.id === id);
+  if (!b) return;
+  const wb = buildWorkbook([b]);
+  XLSX.writeFile(wb, 'FreshMart_' + b.id + '.xlsx');
+  toast('📥 ' + b.id + ' exported!');
+}
+
+// ─────────── TOAST ───────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ─────────── KEYBOARD ───────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.closest('#page-billing'))
+    addItem();
+});
+
+// ─────────── INIT ───────────
+updateStats();
+</script>
+</body>
+</html>
